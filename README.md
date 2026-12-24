@@ -1,0 +1,109 @@
+# SGATE Runtime
+
+Контейнер SGATE для пайплайнов CI/CD. Один образ на все проверки: при старте
+он берёт конфигурацию проекта из SaaS по `SGATE_TOKEN`, затем запускает
+собранные внутри бинари (`sgate`, `guardrail`, `deps`, `sgatedast`) и
+возвращает результат в SaaS.
+
+Исходники, сборка образа и тесты живут в приватном репозитории
+`sarnas-it/sgate`. Здесь — витрина: как подключить контейнер и что в нём есть.
+
+## Образ
+
+```
+ghcr.io/sarnas-it/sgate:<version>
+ghcr.io/sarnas-it/sgate:latest
+ghcr.io/sarnas-it/sgate@sha256:<digest>
+```
+
+Пакет в GitHub Container Registry публичный — скачивать можно без
+аутентификации. Для воспроизводимых пайплайнов указывайте версию или digest.
+
+## Что делает контейнер
+
+1. **Конфигурация из SaaS.** По `SGATE_TOKEN` (открытый идентификатор проекта)
+   и подписи запроса (`SGATE_SECRET`) контейнер запрашивает
+   `GET <SGATE_URL>/api/v1/config` и получает политику проекта: что блокировать
+   и что предупреждать, включённые слои, наборы правил, анализаторы, исключения
+   и baseline. Конфигурация управляется из SaaS, а не файлами в репозитории.
+2. **Проверка кода** по этой конфигурации: SCA (уязвимые зависимости),
+   секреты и ПДн, SAST (Go, PHP, Python, TS), DAST — в пассивном режиме.
+3. **Результат.** SARIF/JSON в рабочем каталоге и загрузка в SaaS
+   (`POST /api/v1/runs|sca|dast`). Код возврата: блокирующая находка — `1`,
+   чисто — `0`.
+
+## Переменные окружения
+
+| Переменная | Обязательна | Назначение |
+|---|---|---|
+| `SGATE_TOKEN` | да | Открытый идентификатор проекта в SGATE (случайный набор букв и цифр). Однозначно определяет конфигурацию в SaaS. |
+| `SGATE_SECRET` | да | Секрет только для подписи запросов. В запросы, тела и логи не передаётся. |
+| `SGATE_URL` | нет | Адрес SaaS, по умолчанию `https://sarnas.ru/sgate`. |
+| `BASE`, `HEAD` | нет | Ревизии для диффа; по умолчанию берутся из CI. |
+
+Подпись каждого запроса:
+
+```
+X-SGATE-Token:     <SGATE_TOKEN>
+X-SGATE-Timestamp: <unix-секунды, окно ±60 с>
+X-SGATE-Nonce:     <одноразовая случайная строка>
+X-SGATE-Signature: hex(HMAC-SHA256(SGATE_SECRET,
+                     method + "\n" + path + "\n" + ts + "\n" + nonce + "\n" + sha256hex(body)))
+```
+
+Сервер проверяет подпись, окно времени и одноразовость nonce; повтор или
+устаревший запрос отклоняется.
+
+## Подключение
+
+### GitHub Actions
+
+```yaml
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: SGATE
+        env:
+          SGATE_TOKEN: ${{ secrets.SGATE_TOKEN }}
+          SGATE_SECRET: ${{ secrets.SGATE_SECRET }}
+        run: |
+          docker run --rm \
+            -v "$PWD:/src" -w /src \
+            -e SGATE_TOKEN -e SGATE_SECRET \
+            ghcr.io/sarnas-it/sgate:latest
+```
+
+### GitLab CI
+
+```yaml
+sgate:
+  image: docker:27
+  services: [docker:27-dind]
+  script:
+    - docker run --rm -v "$CI_PROJECT_DIR:/src" -w /src
+        -e SGATE_TOKEN -e SGATE_SECRET
+        ghcr.io/sarnas-it/sgate:latest
+```
+
+### Jenkins
+
+```groovy
+stage('SGATE') {
+  steps {
+    withCredentials([string(credentialsId: 'sgate-token', variable: 'SGATE_TOKEN'),
+                     string(credentialsId: 'sgate-secret', variable: 'SGATE_SECRET')]) {
+      sh 'docker run --rm -v "$WORKSPACE:/src" -w /src -e SGATE_TOKEN -e SGATE_SECRET ghcr.io/sarnas-it/sgate:latest'
+    }
+  }
+}
+```
+
+## Версии
+
+Каждый тег `vMAJOR.MINOR.PATCH` в приватном репозитории даёт образ с тем же
+тегом и `latest`. История — в разделе Releases и в тегах пакета
+`ghcr.io/sarnas-it/sgate`.
