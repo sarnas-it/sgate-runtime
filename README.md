@@ -110,6 +110,13 @@ stage('SGATE') {
 
 ## Версии
 
+Текущая версия — [`v0.1.0`](https://github.com/sarnas-it/sgate-runtime/releases/tag/v0.1.0).
+
 Каждый тег `vMAJOR.MINOR.PATCH` в приватном репозитории даёт образ с тем же
-тегом и `latest`. История — в разделе Releases и в тегах пакета
-`ghcr.io/sarnas-it/sgate`.
+тегом и `latest`; описание версии публикуется в
+[Releases](https://github.com/sarnas-it/sgate-runtime/releases).
+
+```bash
+docker pull ghcr.io/sarnas-it/sgate:v0.1.0   # закрепить версию
+docker pull ghcr.io/sarnas-it/sgate:latest   # последняя
+```
