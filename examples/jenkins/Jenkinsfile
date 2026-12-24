@@ -1,0 +1,27 @@
+// SGATE в Jenkins: один контейнер, без установки бинарников.
+// Учётные данные (Credentials → Secret text):
+//   sgate-token  — открытый идентификатор проекта (SGATE_TOKEN)
+//   sgate-secret — секрет подписи запросов (SGATE_SECRET)
+// Конфигурация проекта (политика, правила, анализаторы) берётся из SaaS SGATE.
+// Код возврата: блокирующая находка → 1 (stage падает), чисто → 0.
+
+pipeline {
+    agent any
+    stages {
+        stage('SGATE') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'sgate-token', variable: 'SGATE_TOKEN'),
+                    string(credentialsId: 'sgate-secret', variable: 'SGATE_SECRET')
+                ]) {
+                    sh '''
+                        docker run --rm \
+                          -v "$WORKSPACE:/src" -w /src \
+                          -e SGATE_TOKEN -e SGATE_SECRET -e BASE -e HEAD \
+                          ghcr.io/sarnas-it/sgate:latest
+                    '''
+                }
+            }
+        }
+    }
+}

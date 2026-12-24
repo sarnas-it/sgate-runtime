@@ -5,6 +5,8 @@
 # Переменные CI/CD (Settings → CI/CD → Variables, masked/protected):
 #   SGATE_TOKEN   — открытый идентификатор проекта (из кабинета SGATE)
 #   SGATE_SECRET  — секрет подписи запросов (из кабинета SGATE, показывается один раз)
+#
+# Код возврата: блокирующая находка → 1 (job падает), чисто → 0.
 
 stages:
   - security
@@ -16,8 +18,14 @@ sgate:
     - docker:27-dind
   variables:
     DOCKER_TLS_CERTDIR: ""
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    - docker run --rm
-        -v "$CI_PROJECT_DIR:/src" -w /src
-        -e SGATE_TOKEN -e SGATE_SECRET
+    - |
+      docker run --rm \
+        -v "$CI_PROJECT_DIR:/src" -w /src \
+        -e SGATE_TOKEN -e SGATE_SECRET \
+        -e BASE -e HEAD \
         ghcr.io/sarnas-it/sgate:latest
+  variables_override: {}

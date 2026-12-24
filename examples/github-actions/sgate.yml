@@ -5,6 +5,9 @@
 # Секреты репозитория: Settings → Secrets and variables → Actions
 #   SGATE_TOKEN   — открытый идентификатор проекта (из кабинета SGATE)
 #   SGATE_SECRET  — секрет подписи запросов (из кабинета SGATE, показывается один раз)
+#
+# Код возврата: блокирующая находка → 1 (шаг и пайплайн останавливаются),
+# чисто → 0. Результаты уходят в кабинет SGATE внутри образа.
 
 name: sgate
 
@@ -14,18 +17,26 @@ on:
     branches: [main]
 
 jobs:
-  security:
+  sgate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - name: SGATE
+          fetch-depth: 0   # нужен для диффа PR/push
+
+      - name: SGATE — конфигурация, проверка, загрузка результатов
         env:
           SGATE_TOKEN: ${{ secrets.SGATE_TOKEN }}
           SGATE_SECRET: ${{ secrets.SGATE_SECRET }}
+          # опционально: BASE и HEAD для диффа (по умолчанию — из CI)
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
         run: |
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             -e SGATE_TOKEN -e SGATE_SECRET \
+            -e BASE -e HEAD \
             ghcr.io/sarnas-it/sgate:latest
+
+      # Пример: продолжить пайплайн только если SGATE разрешил (блокирующих нет).
+      # Шаг выше сам валит пайплайн (exit 1) — отдельный job не нужен.

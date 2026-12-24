@@ -60,6 +60,7 @@ X-SGATE-Signature: hex(HMAC-SHA256(SGATE_SECRET,
 
 - [`examples/github-actions/sgate.yml`](examples/github-actions/sgate.yml) → `.github/workflows/sgate.yml`
 - [`examples/gitlab-ci/.gitlab-ci.yml`](examples/gitlab-ci/.gitlab-ci.yml) → `.gitlab-ci.yml`
+- [`examples/jenkins/Jenkinsfile`](examples/jenkins/Jenkinsfile) → `Jenkinsfile`
 
 ### GitHub Actions
 
