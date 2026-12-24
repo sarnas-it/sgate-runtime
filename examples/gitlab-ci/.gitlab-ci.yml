@@ -21,6 +21,9 @@ sgate:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    BASE: $CI_MERGE_REQUEST_DIFF_BASE_SHA
+    HEAD: $CI_COMMIT_SHA
   script:
     - |
       docker run --rm \
@@ -28,4 +31,3 @@ sgate:
         -e SGATE_TOKEN -e SGATE_SECRET \
         -e BASE -e HEAD \
         ghcr.io/sarnas-it/sgate:latest
-  variables_override: {}
