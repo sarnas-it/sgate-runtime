@@ -1,0 +1,31 @@
+# SGATE в GitHub Actions: один контейнер, без установки бинарников.
+# Конфигурация проекта (политика, правила, анализаторы) берётся из SaaS SGATE
+# по SGATE_TOKEN — она не хранится в репозитории.
+#
+# Секреты репозитория: Settings → Secrets and variables → Actions
+#   SGATE_TOKEN   — открытый идентификатор проекта (из кабинета SGATE)
+#   SGATE_SECRET  — секрет подписи запросов (из кабинета SGATE, показывается один раз)
+
+name: sgate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: SGATE
+        env:
+          SGATE_TOKEN: ${{ secrets.SGATE_TOKEN }}
+          SGATE_SECRET: ${{ secrets.SGATE_SECRET }}
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" -w /src \
+            -e SGATE_TOKEN -e SGATE_SECRET \
+            ghcr.io/sarnas-it/sgate:latest

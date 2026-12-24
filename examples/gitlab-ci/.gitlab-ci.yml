@@ -1,0 +1,23 @@
+# SGATE в GitLab CI: один контейнер, без установки бинарников.
+# Конфигурация проекта (политика, правила, анализаторы) берётся из SaaS SGATE
+# по SGATE_TOKEN — она не хранится в репозитории.
+#
+# Переменные CI/CD (Settings → CI/CD → Variables, masked/protected):
+#   SGATE_TOKEN   — открытый идентификатор проекта (из кабинета SGATE)
+#   SGATE_SECRET  — секрет подписи запросов (из кабинета SGATE, показывается один раз)
+
+stages:
+  - security
+
+sgate:
+  stage: security
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker run --rm
+        -v "$CI_PROJECT_DIR:/src" -w /src
+        -e SGATE_TOKEN -e SGATE_SECRET
+        ghcr.io/sarnas-it/sgate:latest
