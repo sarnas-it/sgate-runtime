@@ -38,7 +38,7 @@ ghcr.io/sarnas-it/sgate@sha256:<digest>
 |---|---|---|
 | `SGATE_TOKEN` | да | Открытый идентификатор проекта в SGATE (случайный набор букв и цифр). Однозначно определяет конфигурацию в SaaS. |
 | `SGATE_SECRET` | да | Секрет только для подписи запросов. В запросы, тела и логи не передаётся. |
-| `SGATE_URL` | нет | Адрес SaaS, по умолчанию `https://sarnas.ru/sgate`. |
+| `SGATE_URL` | да | Адрес инсталляции SGATE (например `https://<домен>/sgate`). Задаётся при развёртывании. |
 | `BASE`, `HEAD` | нет | Ревизии для диффа; по умолчанию берутся из CI. |
 
 Подпись каждого запроса:
@@ -74,12 +74,13 @@ jobs:
           fetch-depth: 0
       - name: SGATE
         env:
+          SGATE_URL: ${{ secrets.SGATE_URL }}
           SGATE_TOKEN: ${{ secrets.SGATE_TOKEN }}
           SGATE_SECRET: ${{ secrets.SGATE_SECRET }}
         run: |
           docker run --rm \
             -v "$PWD:/src" -w /src \
-            -e SGATE_TOKEN -e SGATE_SECRET \
+            -e SGATE_URL -e SGATE_TOKEN -e SGATE_SECRET \
             ghcr.io/sarnas-it/sgate:latest
 ```
 
